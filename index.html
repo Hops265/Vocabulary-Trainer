@@ -409,7 +409,7 @@ function vLearn(){
     body+=`<div class="fb ${ex.ok?'good':'nope'}" id="fb"><b class="t">${ex.ok?ex.praise:ex.close?'Ganz knapp!':ex.nope}</b>
     ${ex.ok&&up?`<div class="lvup">${ex.to===6?'LEGEND! Wort gemeistert':'LEVEL UP! '+ST[ex.from]+' → '+ST[ex.to]}</div>`:''}
     ${ex.review&&ex.ok?`<div class="mut tiny">Sitzt noch! Nächste Wiederholung in ${INTV[Math.min((e.rep||1),3)]} Tagen.</div>`:''}
-    <div>Richtig ist: <strong class="word" style="font-size:22px">${esc(ex.answer)}</strong></div>${!ex.ok&&ex.given?`<div class="mut">Deine Antwort: ${esc(ex.given)}</div>`:''}
+    ${ex.ok?`<div><strong class="word" style="font-size:22px">„${esc(ex.given||ex.answer)}“</strong> ist richtig!${ex.given&&norm(ex.given)!==norm(ex.answer)&&alts(ex.answer).length>1?`<div class="mut tiny">Auch richtig: ${esc(alts(ex.answer).filter(a=>norm(a)!==norm(ex.given)).join(' / '))}</div>`:''}</div>`:`<div>Richtig ist: <strong class="word" style="font-size:22px">${esc(ex.answer)}</strong></div>`}${!ex.ok&&ex.given?`<div class="mut">Deine Antwort: ${esc(ex.given)}</div>`:''}
     ${!ex.ok?'<div class="mut tiny">Das Wort kommt in dieser Stufe nochmal dran.</div>':''}
     <div class="row" style="justify-content:center">${spk}<a class="link" href="${esc(lookUrl(ex.w.b,l.lang))}" target="_blank" rel="noopener">Im Wörterbuch nachschlagen</a></div></div>
     <button class="mbtn" data-act="next" id="nextb">Weiter</button>`;
@@ -469,7 +469,7 @@ function pProg(){
   if(!S.profiles.length)return'<p class="empty">Noch keine Kinder angelegt.</p>';
   return S.profiles.map(p=>{const lsx=listsFor(p.id),last=Math.max(0,...Object.entries(S.prog[p.id]||{}).filter(([k,e])=>k[0]!=='_'&&e&&!e.r).map(([k,e])=>e.t||0));
     const hard=lsx.flatMap(l=>l.words.map(w=>({w,e:pe(p.id,w.id)}))).filter(x=>x.e&&x.e.bad>0).sort((a,b)=>(b.e.bad-b.e.ok)-(a.e.bad-a.e.ok)).slice(0,6);
-    return `<div class="box"><div class="ct"><h3 style="color:${col(p.color)}">${esc(p.name)}</h3><span class="mut">zuletzt geübt: ${fmtDate(last)}</span></div>${lootRow(lootOf(p.id))}
+    return `<div class="box"><div class="ct"><h3 style="color:${col(p.color)}">${esc(p.name)}</h3><span class="mut">zuletzt geübt: ${fmtDate(last)}</span></div>${lootRow(lootOf(p.id))}<div><button class="ghost sm warn" data-act="lreset" data-pid="${esc(p.id)}">${view.confirm==='l:'+p.id?`Wirklich alle Schätze von ${esc(p.name)} löschen? Nochmal tippen`:'Schatztruhe leeren'}</button></div>
     ${lsx.map(l=>{const n=l.words.length,c=dist(p.id,l),due=dueCount(p.id,l);return`<div class="prow"><div class="top"><b>${esc(l.name)}</b><span class="mut">${pct(p.id,l)} % · ${c[6]}/${n} Legend${due?' · '+due+' fällig':''}</span></div>${n?pbar(c,n):''}<div><button class="ghost sm warn" data-act="ureset" data-pid="${esc(p.id)}" data-id="${esc(l.id)}">${view.confirm==='r:'+p.id+':'+l.id?`Wirklich? Alle ${n} Wörter von ${esc(p.name)} zurück auf Stufe 1 – nochmal tippen`:'Lernstand zurücksetzen'}</button></div></div>`}).join('')||'<p class="mut">Keine Listen zugeordnet.</p>'}
     ${hard.length?`<div class="mut" style="font-size:14px"><b>Schwierige Wörter:</b> ${hard.map(x=>esc(x.w.b)+' ('+esc(x.w.a)+')').join(' · ')}</div>`:''}</div>`}).join('')+stKey();
 }
@@ -611,6 +611,8 @@ const A={
     const pid=b.dataset.pid,l=list(b.dataset.id),p=S.prog[pid]||(S.prog[pid]={}),now=Date.now();if(!l)return;
     l.words.forEach(w=>{p[w.id]={l:1,ok:0,bad:0,t:now,r:1}});p['_reset_'+l.id]={t:now};ls.set(sessKey(pid,l.id),null);
     saveProg(pid);view.confirm=null;render();toast('Lernstand zurückgesetzt')},
+  lreset:b=>{const pid=b.dataset.pid,k='l:'+pid;if(view.confirm!==k){view.confirm=k;return render()}
+    const p=S.prog[pid]||(S.prog[pid]={});p._loot={s:0,g:0,e:0,d:0,t:Date.now()};saveProg(pid);view.confirm=null;render();toast('Schatztruhe geleert')},
   kcolor:b=>{const p=prof(b.dataset.id);if(p){p.color=b.dataset.c;saveProfile(p);render()}},
   kdel:b=>{const id=b.dataset.id;if(view.confirm!==id){view.confirm=id;return render()}S.profiles=S.profiles.filter(p=>p.id!==id);delete S.prog[id];delItem('profile',id);S.lists.forEach(l=>{if((l.forIds||[]).includes(id)){l.forIds=l.forIds.filter(x=>x!==id);saveList(l)}});view.confirm=null;render()},
   newlist:()=>{const l={id:uid(),name:'Unit '+(S.lists.length+1),lang:'en',forIds:[],words:[],ts:Date.now()};S.lists.push(l);saveList(l);go({name:'edit',lid:l.id})},
