@@ -1,6 +1,6 @@
 // Offline-Speicher der App. Bei einem Update die Versionsnummer erhöhen.
-const CACHE = 'vokabel-v1';
-const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'vokabel-v4';
+const FILES = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './hero.jpg', './cinzel-latin-600-normal.woff2', './cinzel-latin-700-normal.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
