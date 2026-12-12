@@ -68,19 +68,24 @@ body.magic.night::before{content:"";position:fixed;inset:0;pointer-events:none;b
 .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:22px 0 34px}
 .sync{font-size:13px;color:var(--mut);display:inline-flex;align-items:center;gap:6px}.sync i{width:8px;height:8px;border-radius:50%;background:#d99a3a}.sync.on i{background:var(--ok)}
 /* Lernen */
-.lhead{display:flex;align-items:center;gap:10px;padding-top:calc(12px + var(--top))}
+.lhead{display:flex;align-items:center;gap:10px;padding-top:calc(8px + var(--top))}
 .prog{flex:1;height:10px;border-radius:99px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .35s}
 .cnt{font:700 14px Cinzel,Georgia,serif;color:var(--mut)}
 .stage>.badge-s{justify-self:start}
-.stage{max-width:620px;margin:0 auto;padding:14px 18px 40px;display:grid;gap:16px}
-.prompt{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px 16px;text-align:center;display:grid;gap:8px;justify-items:center;position:relative;box-shadow:0 10px 30px rgba(60,30,0,.14),0 0 40px var(--glow)}
+.stage{max-width:620px;margin:0 auto;padding:8px 16px 40px;display:grid;gap:12px}
+.stage.withbar{padding-bottom:calc(96px + var(--bot))}.stage.withbar2{padding-bottom:calc(160px + var(--bot))}
+body.magic{--fade:#f0dfba}body.magic.night{--fade:#120c07}
+.actbar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:18px 16px calc(12px + var(--bot));background:linear-gradient(to bottom,transparent,var(--fade) 38%)}
+.actbar .mbtn{max-width:588px;margin:0 auto}
+.prompt{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 14px;text-align:center;display:grid;gap:8px;justify-items:center;position:relative;box-shadow:0 10px 30px rgba(60,30,0,.14),0 0 40px var(--glow)}
 .prompt small{color:var(--mut);font-weight:700}
-.word{font:700 clamp(32px,9vw,46px)/1.1 ui-serif,Georgia,"Times New Roman",serif;word-break:break-word}
-.side2{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1a08;border-radius:24px;padding:18px;text-align:center;width:100%;box-shadow:0 0 30px var(--glow)}
+.wrow2{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.word{font:700 clamp(28px,8vw,42px)/1.1 ui-serif,Georgia,"Times New Roman",serif;word-break:break-word}
+.side2{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1a08;border-radius:20px;padding:12px;text-align:center;width:100%;box-shadow:0 0 30px var(--glow)}
 .side2 small{opacity:.75;font-weight:700}
-.ico{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--ink);display:grid;place-items:center;padding:0}.ico svg{width:24px;height:24px}
-.opts{display:grid;gap:10px}
-.opt{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;min-height:56px;font:700 18px ui-serif,Georgia,serif;box-shadow:0 3px 0 var(--line)}
+.ico{width:42px;height:42px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--ink);display:grid;place-items:center;padding:0}.ico svg{width:24px;height:24px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:9px 14px;min-height:48px;font:700 17px ui-serif,Georgia,serif;box-shadow:0 3px 0 var(--line)}
 .opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,var(--card));box-shadow:0 0 18px color-mix(in srgb,var(--ok) 50%,transparent)}
 .opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--card))}
 .built,.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -93,10 +98,10 @@ body.magic.night::before{content:"";position:fixed;inset:0;pointer-events:none;b
 .ans{width:100%;font:700 24px ui-serif,Georgia,serif;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:center;box-shadow:inset 0 2px 4px rgba(0,0,0,.08)}
 .ans:focus{outline:2px solid var(--gold);box-shadow:0 0 18px var(--glow)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.fb{border-radius:22px;padding:16px;display:grid;gap:10px;text-align:center;border:1px solid var(--line);background:var(--card)}
+.fb{border-radius:20px;padding:12px 14px;display:grid;gap:6px;text-align:center;border:1px solid var(--line);background:var(--card)}
 .fb.good{border-color:color-mix(in srgb,var(--ok) 60%,var(--line));box-shadow:0 0 30px color-mix(in srgb,var(--ok) 25%,transparent)}
 .fb.nope{border-color:color-mix(in srgb,var(--bad) 60%,var(--line))}
-.fb b.t{font:700 28px Cinzel,Georgia,serif}.fb.good b.t{color:var(--ok)}.fb.nope b.t{color:var(--bad)}
+.fb b.t{font:700 24px Cinzel,Georgia,serif}.fb.good b.t{color:var(--ok)}.fb.nope b.t{color:var(--bad)}
 .lvup{justify-self:center;font:700 18px Cinzel,Georgia,serif;color:#2a1a08;background:linear-gradient(90deg,var(--gold2),#fff3c0,var(--gold2));padding:6px 14px;border-radius:12px;box-shadow:0 0 24px var(--glow);animation:pop .5s ease-out}
 @keyframes pop{0%{transform:scale(.4) rotate(-6deg);opacity:0}70%{transform:scale(1.1) rotate(2deg)}100%{transform:scale(1) rotate(-2deg);opacity:1}}
 .shake{animation:shake .4s}@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
@@ -109,7 +114,8 @@ body.magic.night::before{content:"";position:fixed;inset:0;pointer-events:none;b
 .loot.big{justify-content:center;gap:12px 18px}.loot.big svg{width:34px;height:34px;animation:pop .6s ease-out both}.loot.big b{font-size:22px}
 .loot.big span:nth-child(2) svg{animation-delay:.15s}.loot.big span:nth-child(3) svg{animation-delay:.3s}.loot.big span:nth-child(4) svg{animation-delay:.45s}
 .plain .loot small{color:var(--mut)}.plain .loot svg{filter:none}
-.done{text-align:center;display:grid;gap:14px;justify-items:center;padding-top:calc(30px + var(--top))}
+.done{text-align:center;display:grid;gap:10px;justify-items:center;padding-top:4px}
+.done .stars svg{width:42px;height:42px}
 .stars{display:flex;gap:10px}.stars svg{width:54px;height:54px}
 .res{width:100%;text-align:left}
 .res .ct b{font:700 17px Cinzel,Georgia,serif}
@@ -152,7 +158,7 @@ textarea{min-height:140px;resize:vertical}
 .steps{margin:0;padding-left:20px;display:grid;gap:6px}
 .empty{background:var(--soft);border-radius:14px;padding:16px;color:var(--mut)}
 .magic .empty{background:var(--card);border:1px solid var(--line)}
-#toast{position:fixed;left:50%;bottom:calc(18px + var(--bot));transform:translateX(-50%);background:#1d1f27;color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;top:calc(70px + var(--top));transform:translateX(-50%);background:#1d1f27;color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
 </style>
 <script src="config.js"></script>
@@ -390,13 +396,13 @@ function vLearn(){
   if(!v.ex)makeEx();
   const ex=v.ex,toL=ex.d==='de'?LN(l.lang):'Deutsch',fromL=ex.d==='de'?'Deutsch':LN(l.lang),p=prof(s.pid);
   const spk=`<button class="ico" data-act="say" aria-label="Vorlesen">${I.spk}</button>`;
-  let body;
+  let body,bar='';
   if(ex.lv===1){
     body=`<div class="prompt"><small>${esc(fromL)}</small><div class="word">${esc(ex.prompt)}</div><div class="side2"><small>${esc(toL)}</small><div class="word">${esc(ex.answer)}</div></div>${spk}</div>
-    <p class="mut" style="margin:0;text-align:center">Schau dir das Wort gut an und sprich es laut nach.</p><button class="mbtn" data-act="seen" id="nextb">Gemerkt – weiter</button>`;
+    <p class="mut" style="margin:0;text-align:center">Schau dir das Wort gut an und sprich es laut nach.</p>`;bar=`<button class="mbtn" data-act="seen" id="nextb">Gemerkt – weiter</button>`;
   }else{
-    body=`<div class="prompt" id="pr"><small>${ex.review?'Wiederholung · ':''}Was heißt das auf ${esc(toL)}?</small><div class="word">${esc(ex.prompt)}</div>${ex.d==='fx'?spk:''}</div>`;
-    if(ex.lv===2)body+=`<div class="opts">${ex.opts.map((o,i)=>`<button class="opt ${ex.done?(o===ex.answer?'ok':i===ex.pick?'bad':''):''}" data-act="opt" data-i="${i}" ${ex.done?'disabled':''}>${esc(o)}</button>`).join('')}</div>`;
+    body=`<div class="prompt" id="pr"><small>${ex.review?'Wiederholung · ':''}Was heißt das auf ${esc(toL)}?</small><div class="wrow2"><div class="word">${esc(ex.prompt)}</div>${ex.d==='fx'?spk:''}</div></div>`;
+    if(ex.lv===2&&!ex.done)body+=`<div class="opts">${ex.opts.map((o,i)=>`<button class="opt ${ex.done?(o===ex.answer?'ok':i===ex.pick?'bad':''):''}" data-act="opt" data-i="${i}" ${ex.done?'disabled':''}>${esc(o)}</button>`).join('')}</div>`;
     if(ex.lv===3){const sh=c=>c===' '?'␣':c;body+=`<div class="built" aria-label="Dein Wort">${ex.built.map((ti,k)=>`<button class="tile on" data-act="untile" data-k="${k}" ${ex.done?'disabled':''}>${esc(sh(ex.tiles[ti].c))}</button>`).join('')}</div>
       ${ex.done?'':`<div class="tiles">${ex.tiles.map((t,i)=>ex.built.includes(i)?'<span class="tile gone"></span>':`<button class="tile" data-act="tile" data-i="${i}">${esc(sh(t.c))}</button>`).join('')}</div><button class="mbtn soft" data-act="giveup">Weiß ich nicht</button>`}`}
     if(ex.lv===4)body+=`<div class="hint" aria-hidden="true">${ex.hint.map(h=>h.sp?'<span class="sp"></span>':`<span>${esc(h.c==='_'?'':h.c)}</span>`).join('')}</div>`;
@@ -411,27 +417,27 @@ function vLearn(){
     ${ex.review&&ex.ok?`<div class="mut tiny">Sitzt noch! Nächste Wiederholung in ${INTV[Math.min((e.rep||1),3)]} Tagen.</div>`:''}
     ${ex.ok?`<div><strong class="word" style="font-size:22px">„${esc(ex.given||ex.answer)}“</strong> ist richtig!${ex.given&&norm(ex.given)!==norm(ex.answer)&&alts(ex.answer).length>1?`<div class="mut tiny">Auch richtig: ${esc(alts(ex.answer).filter(a=>norm(a)!==norm(ex.given)).join(' / '))}</div>`:''}</div>`:`<div>Richtig ist: <strong class="word" style="font-size:22px">${esc(ex.answer)}</strong></div>`}${!ex.ok&&ex.given?`<div class="mut">Deine Antwort: ${esc(ex.given)}</div>`:''}
     ${!ex.ok?'<div class="mut tiny">Das Wort kommt in dieser Stufe nochmal dran.</div>':''}
-    <div class="row" style="justify-content:center">${spk}<a class="link" href="${esc(lookUrl(ex.w.b,l.lang))}" target="_blank" rel="noopener">Im Wörterbuch nachschlagen</a></div></div>
-    <button class="mbtn" data-act="next" id="nextb">Weiter</button>`;
+    <div class="row" style="justify-content:center;gap:8px">${spk}<a class="link tiny" href="${esc(lookUrl(ex.w.b,l.lang))}" target="_blank" rel="noopener">Im Wörterbuch nachschlagen</a></div></div>`;
+    bar=`<button class="mbtn" data-act="next" id="nextb">Weiter</button>`;
   }
   return `<div class="wrap lhead">${homeBtn()}<div class="prog"><i style="width:${s.done/s.total*100}%"></i></div><span class="cnt">${Math.min(s.done+1,s.total)}/${s.total}</span>${muteBtn()}</div>
-  <div class="stage"><div class="row" style="justify-content:space-between">${sbadge(ex.lv)}<span class="mut tiny">${s.queue.length>s.total-s.done?'+'+(s.queue.length-(s.total-s.done))+' Wiederholung':''}</span></div>${body}</div>`;
+  <div class="stage${bar?' withbar':''}"><div class="row" style="justify-content:space-between">${sbadge(ex.lv)}<span class="mut tiny">${s.queue.length>s.total-s.done?'+'+(s.queue.length-(s.total-s.done))+' Wiederholung':''}</span></div>${body}</div>${bar?`<div class="actbar">${bar}</div>`:''}`;
 }
 function vStage(){
   const s=view.s,ls_=s.lastStage||{stage:s.stage,loot:{}},nx=s.next;
-  return `<div class="wrap lhead">${homeBtn()}<span></span>${muteBtn()}</div><div class="stage done">
+  return `<div class="wrap lhead">${homeBtn()}<span></span>${muteBtn()}</div><div class="stage done withbar2">
    <div class="stars">${I.star(true)}</div>
    <h1 class="cz" style="font-size:30px;margin:0">Stufe ${ls_.stage} geschafft!</h1>
    <p class="mut" style="margin:0">Alle ${s.total} Wörter sitzen auf Stufe ${ls_.stage} · ${ST[ls_.stage]}.</p>
    ${(ls_.loot.s||ls_.loot.g||ls_.loot.e)?`<div class="mcard res" style="text-align:center"><b class="cz" style="font-size:17px">Kleine Beute</b>${lootRow(ls_.loot,true)}</div>`:'<p class="mut tiny">Stufe 1 ist zum Kennenlernen – ab Stufe 2 gibt es Münzen und Edelsteine!</p>'}
-   ${nx<=5?`<button class="mbtn" data-act="stagego">Weiter mit Stufe ${nx} · ${ST[nx]}</button><button class="mbtn soft" data-act="stageskip">Stufe ${nx} überspringen</button>`
-     :`<button class="mbtn" data-act="finish">Lerneinheit abschließen</button>`}
-   ${nx>ls_.stage+1?`<p class="mut tiny">${nx-ls_.stage-1} Stufe(n) übersprungen</p>`:''}</div>`;
+   ${nx>ls_.stage+1?`<p class="mut tiny">${nx-ls_.stage-1} Stufe(n) übersprungen</p>`:''}</div>
+   <div class="actbar" style="display:grid;gap:8px">${nx<=5?`<button class="mbtn" data-act="stagego">Weiter mit Stufe ${nx} · ${ST[nx]}</button><button class="mbtn soft" data-act="stageskip">Stufe ${nx} überspringen</button>`
+     :`<button class="mbtn" data-act="finish">Lerneinheit abschließen</button>`}</div>`;
 }
 function vDone(){
   const s=view.s,t=s.ok+s.bad,r=t?s.ok/t:0,st=r>=.9?3:r>=.6?2:1,l=list(s.lid),now=l?pct(s.pid,l):0,gain=now-s.startPct;
   const c=l?dist(s.pid,l):[0,0,0,0,0,0,0],n=l?l.words.length:1;
-  return `<div class="wrap lhead">${homeBtn()}<span></span>${muteBtn()}</div><div class="stage done"><div class="stars">${[1,2,3].map(i=>I.star(i<=st)).join('')}</div>
+  return `<div class="wrap lhead">${homeBtn()}<span></span>${muteBtn()}</div><div class="stage done withbar"><div class="stars">${[1,2,3].map(i=>I.star(i<=st)).join('')}</div>
   <h1 class="cz" style="font-size:32px;margin:0">${st===3?'Meisterhaft!':st===2?'Gut gezaubert!':'Weiter so – Übung macht den Meister!'}</h1>
   <p class="mut" style="margin:0">Lerneinheit mit ${s.total} Wörtern abgeschlossen.</p>
   <div class="mcard res"><div class="ct"><b>Diese Lerneinheit</b><b style="color:${r>=.6?'var(--ok)':'var(--bad)'}">${Math.round(r*100)} % richtig</b></div>
@@ -439,7 +445,7 @@ function vDone(){
   <div class="mcard res" style="text-align:center"><b class="cz" style="font-size:18px">Deine Beute</b>${lootRow(s.loot,true)}${s.loot.d?`<p class="tiny" style="color:var(--gold);font-weight:700">${s.unitDone?'Ganze Unit gemeistert – ein Diamant!':'Ohne Fehler – ein Diamant!'}</p>`:''}</div>
   <div class="mcard res"><div class="ct"><b>${esc(l?l.name:'')}</b><b>${now} % <span style="color:var(--gold)">${gain>0?'(+'+gain+' %)':''}</span></b></div>
    ${xpbar(c,n||1)}<p class="mut tiny">${s.ups?s.ups+'× Level Up':'Noch kein Level Up – nächstes Mal!'}${s.legends?' · '+s.legends+' neue Legend':''}</p></div>
-  <button class="mbtn" data-act="plan" data-pid="${esc(s.pid)}" data-id="${esc(s.lid)}">Neue Lerneinheit</button><button class="mbtn soft" data-act="kid" data-id="${esc(s.pid)}">Fertig</button></div>`;
+  </div><div class="actbar"><div class="row" style="max-width:588px;margin:0 auto;flex-wrap:nowrap"><button class="mbtn" style="flex:1.4" data-act="plan" data-pid="${esc(s.pid)}" data-id="${esc(s.lid)}">Neue Einheit</button><button class="mbtn soft" style="flex:1" data-act="kid" data-id="${esc(s.pid)}">Fertig</button></div></div>`;
 }
 
 /* ========== Ansichten: Eltern (schlicht) ========== */
