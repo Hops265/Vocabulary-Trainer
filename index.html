@@ -39,6 +39,7 @@ body.magic.night::before{content:"";position:fixed;inset:0;pointer-events:none;b
 .mbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:16px;padding:14px 18px;min-height:52px;font:700 19px Cinzel,Georgia,serif;letter-spacing:.5px;background:linear-gradient(180deg,color-mix(in srgb,var(--btn) 88%,#fff),var(--btn));color:var(--btnink);box-shadow:0 4px 0 color-mix(in srgb,var(--btn) 60%,#000),0 0 22px var(--glow)}
 .mbtn:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--btn) 60%,#000)}
 .mbtn:disabled{opacity:.45}
+.mbtn svg{width:22px;height:22px}.mbtn.rec{background:#c0392b;color:#fff;border-color:#c0392b;box-shadow:0 0 0 4px rgba(192,57,43,.25),0 0 24px rgba(192,57,43,.5);animation:flicker 1.2s infinite}
 .mbtn.soft{background:var(--chip);color:var(--ink);border:1px solid var(--line);box-shadow:0 3px 0 var(--line);font-size:16px}
 .pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-weight:700}
 .pill svg{width:20px;height:20px}
@@ -184,6 +185,7 @@ mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 coin:(c1,c2)=>`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="${c1}" stroke="${c2}" stroke-width="1.6"/><circle cx="12" cy="12" r="6.3" fill="none" stroke="${c2}" stroke-width="1.2" opacity=".7"/><path d="M9 8.5c1.5-1 4.5-1 5.5.5" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".8"/></svg>`,
 gem:'<svg viewBox="0 0 24 24"><path d="M7 3h10l4 6-9 12L3 9z" fill="#27b77a" stroke="#0f6b44" stroke-width="1.4" stroke-linejoin="round"/><path d="M3 9h18M8 3l4 6 4-6M12 9v12" stroke="#0f6b44" stroke-width="1" fill="none" opacity=".6"/><path d="M8 5l2 3" stroke="#c9ffe6" stroke-width="1.4" stroke-linecap="round"/></svg>',
 dia:'<svg viewBox="0 0 24 24"><path d="M6 4h12l4 5-10 12L2 9z" fill="#bfe9ff" stroke="#3c8fd0" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 9h20M9 4l3 5 3-5M7 9l5 12 5-12" stroke="#3c8fd0" stroke-width="1" fill="none" opacity=".7"/><path d="M7.5 6l1.5 2" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>',
+mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
 star:f=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="${f?'#f3c862':'none'}" stroke="${f?'#c8901e':'#a08a6a'}" stroke-width="1.5" stroke-linejoin="round"/></svg>`};
 
 /* ---------- Speicher ---------- */
@@ -204,7 +206,7 @@ async function rpc(fn,args){
   const t=await r.text();return t?JSON.parse(t):null;
 }
 function queue(item){outbox=outbox.filter(o=>o.key!==item.key);outbox.push(item);ls.set('outbox',outbox);sync()}
-const pData=p=>({name:p.name||'',color:col(p.color),ts:p.ts||Date.now()});
+const pData=p=>({name:p.name||'',color:col(p.color),speak:!!p.speak,ts:p.ts||Date.now()});
 const lData=l=>({name:l.name||'',lang:l.lang||'en',forIds:l.forIds||[],words:(l.words||[]).map(w=>({id:w.id,a:w.a||'',b:w.b||''})),ts:l.ts||Date.now()});
 const saveProfile=p=>{saveData();queue({key:'profile/'+p.id,fn:'vok_put',args:{p_kind:'profile',p_id:p.id,p_data:pData(p)},parent:true})};
 const saveList=l=>{l.ts=l.ts||Date.now();saveData();queue({key:'list/'+l.id,fn:'vok_put',args:{p_kind:'list',p_id:l.id,p_data:lData(l)},parent:true})};
@@ -329,39 +331,64 @@ function vHome(){
   ${S.profiles.length?'':`<p class="empty" style="margin-top:16px">Noch keine Kinder angelegt – das geht im Eltern-Bereich.</p>`}
   <div class="foot"><div class="row">${isParent()?'<button class="mbtn" data-act="parent" style="width:auto">Eltern-Bereich</button>':''}<button class="mbtn soft" data-act="settings" style="width:auto">Einstellungen</button></div>${syncBadge()}</div></div>`;
 }
+function sessKey(pid,lid){return 'sess-'+pid+'-'+lid}
+function saveSess(s){if(s&&s.phase!=='done')ls.set(sessKey(s.pid,s.lid),s)}
+function getSess(pid,lid){
+  const s=ls.get(sessKey(pid,lid),null);if(!s)return null;
+  const l=list(lid),r=((S.prog[pid]||{})['_reset_'+lid]||{}).t||0;
+  if(!l||(s.created||0)<r){ls.set(sessKey(pid,lid),null);return null}
+  const ids=new Set(l.words.map(w=>w.id));s.ids=s.ids.filter(i=>ids.has(i));s.queue=s.queue.filter(i=>ids.has(i));s.total=s.ids.length;
+  if(!s.ids.length){ls.set(sessKey(pid,lid),null);return null}
+  if(s.phase==='q'&&!s.queue.length){s.queue=[]}
+  return s;
+}
 function vKid(pid){
   pid=pid||view.pid;const p=prof(pid);if(!p)return vHome();
-  const own=dev&&dev.kid===pid,lsx=listsFor(pid),langs=[...new Set(lsx.map(l=>l.lang||'en'))],one=langs.length<=1,lvl=getLvl(pid);
+  const own=dev&&dev.kid===pid,lsx=listsFor(pid);
   return `<div class="wrap hero"><div class="bar">${own?'<img class="heroimg" src="hero.jpg" alt="" style="width:56px;height:56px">':homeBtn()}${muteBtn()}</div>
    <h1>Hi ${esc(p.name)}!</h1><p>Bereit für ein bisschen Magie?</p>
-   <div class="lab">Deine Schatztruhe</div>${lootRow(lootOf(pid))}
-   ${one&&lsx.length?`<div class="lab">Richtung</div>${dirChips(pid,langs[0]||'en')}`:''}
-   <div class="lab">Stufe</div><div class="chips" role="group" aria-label="Stufe">${['auto',1,2,3,4,5].map(v=>`<button class="chip ${String(lvl)===String(v)?'on':''}" data-act="lvl" data-pid="${esc(pid)}" data-v="${v}" title="${v==='auto'?'Automatisch':ST[v]}">${v==='auto'?'Auto':v}</button>`).join('')}</div>
-   <p class="mut tiny" style="margin-top:6px">${lvl==='auto'?'Auto: Jedes Wort kommt auf seiner eigenen Stufe.':'Alle Wörter dieser Runde auf Stufe '+lvl+' · '+ST[lvl]+'.'}</p></div>
-  <div class="wrap"><div class="cards" style="margin-top:14px">${lsx.map(l=>{const n=l.words.length,c=dist(pid,l),due=dueCount(pid,l),pc=pct(pid,l);return`<article class="mcard"><div class="ct"><h3>${esc(l.name)}</h3>${c[6]?`<span class="badge-s s6">${c[6]} Legend</span>`:''}</div>
+   <div class="lab">Deine Schatztruhe</div>${lootRow(lootOf(pid))}</div>
+  <div class="wrap"><div class="cards" style="margin-top:18px">${lsx.map(l=>{const n=l.words.length,c=dist(pid,l),due=dueCount(pid,l),pc=pct(pid,l),s=getSess(pid,l.id);
+    return`<article class="mcard"><div class="ct"><h3>${esc(l.name)}</h3>${c[6]?`<span class="badge-s s6">${c[6]} Legend</span>`:''}</div>
      <p class="mut tiny">${n} Vokabeln · ${esc(LN(l.lang))}${due?` · <b style="color:var(--gold)">${due} zum Wiederholen fällig</b>`:''}</p>
      ${n?xpbar(c,n):''}<p class="tiny"><b>${pc} % geschafft</b></p>
-     ${one?'':dirChips(pid,l.lang||'en')}
-     <button class="mbtn" data-act="learn" data-pid="${esc(pid)}" data-id="${esc(l.id)}" ${n?'':'disabled'}>${n&&c[6]===n&&!due?'Freiwillig wiederholen':'Los geht\'s!'}</button></article>`}).join('')}</div>
+     ${s?`<button class="mbtn" data-act="resume" data-pid="${esc(pid)}" data-id="${esc(l.id)}">Weitermachen</button>
+       <p class="mut tiny" style="text-align:center">${s.phase==='stage'?'Stufe '+s.stage+' geschafft · weiter mit Stufe '+s.next:'Stufe '+s.stage+' · '+ST[s.stage]+' · Wort '+Math.min(s.done+1,s.total)+' von '+s.total}</p>
+       <button class="mbtn soft" data-act="plan" data-pid="${esc(pid)}" data-id="${esc(l.id)}">Neue Lerneinheit</button>`
+      :`<button class="mbtn" data-act="plan" data-pid="${esc(pid)}" data-id="${esc(l.id)}" ${n?'':'disabled'}>Los geht's!</button>`}</article>`}).join('')}</div>
   ${lsx.length?'':'<p class="empty">Für dich sind noch keine Vokabeln hinterlegt.</p>'}${stKey()}
   <div class="foot">${own?'<button class="mbtn soft" data-act="settings" style="width:auto">Einstellungen</button>':'<span></span>'}${syncBadge()}</div></div>`;
 }
+function vPlan(){
+  const v=view,p=prof(v.pid),l=list(v.lid);if(!p||!l){view={name:'kid',pid:v.pid};return vKid()}
+  const N=l.words.filter(w=>w.a&&w.b).length,opts=[5,10,15,20].filter(x=>x<N);opts.push(N);
+  if(!v.n||v.n>N)v.n=Math.min(10,N);if(!v.start)v.start=1;
+  return `<div class="wrap hero"><div class="bar">${homeBtn()}${muteBtn()}</div><h1>${esc(l.name)}</h1><p>Stell dir deine Lerneinheit zusammen.</p>
+   <div class="lab">Richtung</div>${dirChips(v.pid,l.lang||'en')}
+   <div class="lab">Wie viele Wörter?</div><div class="chips">${opts.map(x=>`<button class="chip ${v.n===x?'on':''}" data-act="pn" data-v="${x}">${x===N?'Alle ('+x+')':x}</button>`).join('')}</div>
+   ${v.n>20?'<p class="mut tiny" style="margin-top:8px">Das dauert länger – du kannst jederzeit unterbrechen und später weitermachen.</p>':''}
+   <div class="lab">Mit welcher Stufe startest du?</div><div class="chips">${[1,2,3,4,5].map(s=>`<button class="chip ${v.start===s?'on':''}" data-act="ps" data-v="${s}">${s} · ${ST[s]}</button>`).join('')}</div>
+   <p class="mut tiny" style="margin-top:10px">Alle ${v.n} Wörter gehen gemeinsam Stufe für Stufe bis Stufe 5 · ${ST[5]}. Zwischen den Stufen kannst du eine Stufe überspringen.</p>
+   <div style="margin:24px 0 40px"><button class="mbtn" data-act="go">Lerneinheit starten</button></div></div>`;
+}
 function makeEx(){
-  const v=view,l=list(v.lid),w=v.q[v.i],cur=lvOf(v.pid,w.id);
-  const lv=v.fixed||(cur>=6?5:cur);
-  const d=v.dir==='mix'?(Math.random()<.5?'de':'fx'):v.dir;
+  const v=view,s=v.s,l=list(s.lid),w=l.words.find(x=>x.id===s.queue[0]),cur=lvOf(s.pid,w.id),lv=s.stage;
+  const d=s.dir==='mix'?(Math.random()<.5?'de':'fx'):s.dir;
   const answer=d==='de'?w.b:w.a;
-  const ex={w,lv,cur,d,prompt:d==='de'?w.a:w.b,answer,main:alts(answer)[0]||answer,done:false,review:cur>=6};
+  const ex={w,lv,cur,d,prompt:d==='de'?w.a:w.b,answer,main:alts(answer)[0]||answer,done:false,review:isDue(pe(s.pid,w.id))};
   if(lv===2){const seen=new Set([norm(answer)]),o=[];shuffle(S.lists.filter(x=>(x.lang||'en')===(l.lang||'en')).flatMap(x=>x.words)).forEach(x=>{const t=d==='de'?x.b:x.a;if(t&&o.length<4&&!seen.has(norm(t))){seen.add(norm(t));o.push(t)}});ex.opts=shuffle([answer,...o])}
   if(lv===3){const ch=[...ex.main];let t=shuffle(ch.map((c,i)=>({c,i})));if(ch.length>1&&t.map(x=>x.c).join('')===ex.main)t=t.reverse();ex.tiles=t;ex.built=[]}
   if(lv===4){const ch=[...ex.main];ex.hint=ch.map((c,i)=>/[\s'\-]/.test(c)?{c,sp:c===' '}:{c:(i===0||(ch.length>4&&i%3===0))?c:'_'})}
   v.ex=ex;
 }
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function vLearn(){
-  const v=view,l=list(v.lid);if(!l){view={name:'kid',pid:v.pid};return vKid()}
-  if(v.i>=v.q.length)return vDone();
+  const v=view,s=v.s,l=list(s&&s.lid);if(!s||!l){view={name:'home'};return vHome()}
+  if(s.phase==='stage')return vStage();
+  if(s.phase==='done')return vDone();
+  if(!s.queue.length){completeStage();return vLearn()}
   if(!v.ex)makeEx();
-  const ex=v.ex,n=v.q.length,toL=ex.d==='de'?LN(l.lang):'Deutsch',fromL=ex.d==='de'?'Deutsch':LN(l.lang);
+  const ex=v.ex,toL=ex.d==='de'?LN(l.lang):'Deutsch',fromL=ex.d==='de'?'Deutsch':LN(l.lang),p=prof(s.pid);
   const spk=`<button class="ico" data-act="say" aria-label="Vorlesen">${I.spk}</button>`;
   let body;
   if(ex.lv===1){
@@ -373,43 +400,46 @@ function vLearn(){
     if(ex.lv===3){const sh=c=>c===' '?'␣':c;body+=`<div class="built" aria-label="Dein Wort">${ex.built.map((ti,k)=>`<button class="tile on" data-act="untile" data-k="${k}" ${ex.done?'disabled':''}>${esc(sh(ex.tiles[ti].c))}</button>`).join('')}</div>
       ${ex.done?'':`<div class="tiles">${ex.tiles.map((t,i)=>ex.built.includes(i)?'<span class="tile gone"></span>':`<button class="tile" data-act="tile" data-i="${i}">${esc(sh(t.c))}</button>`).join('')}</div><button class="mbtn soft" data-act="giveup">Weiß ich nicht</button>`}`}
     if(ex.lv===4)body+=`<div class="hint" aria-hidden="true">${ex.hint.map(h=>h.sp?'<span class="sp"></span>':`<span>${esc(h.c==='_'?'':h.c)}</span>`).join('')}</div>`;
-    if(ex.lv>=4&&!ex.done)body+=`<form data-form="check" style="display:grid;gap:10px"><input id="ans" class="ans" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${ex.lv===4?'Ganzes Wort eintippen':'Übersetzung eintippen'}" aria-label="Deine Antwort"><button class="mbtn" type="submit">Prüfen</button><button class="mbtn soft" type="button" data-act="giveup">Weiß ich nicht</button></form>`;
+    if(ex.lv>=4&&!ex.done)body+=`<form data-form="check" style="display:grid;gap:10px"><input id="ans" class="ans" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${ex.lv===4?'Ganzes Wort eintippen':'Übersetzung eintippen'}" aria-label="Deine Antwort">
+      ${ex.lv===5&&p&&p.speak&&SR?`<button class="mbtn soft" type="button" data-act="mic" id="micb">${I.mic}<span>Sprechen</span></button>`:''}
+      <button class="mbtn" type="submit">Prüfen</button><button class="mbtn soft" type="button" data-act="giveup">Weiß ich nicht</button></form>`;
   }
   if(ex.done&&ex.lv>1){
-    const e=pe(v.pid,ex.w.id)||{},up=ex.to>ex.from;
-    let next='';
-    if(ex.ok&&e.l<6){const opts=[];for(let s=e.l;s<=5;s++)opts.push(s);next=`<div class="mut tiny" style="margin-top:4px">Beim nächsten Mal:</div><div class="chips" style="justify-content:center">${opts.map(s=>`<button class="chip ${e.l===s?'on':''}" data-act="nextlv" data-v="${s}">${s} · ${ST[s]}</button>`).join('')}</div>`}
+    const up=ex.to>ex.from,e=pe(s.pid,ex.w.id)||{};
     body+=`<div class="fb ${ex.ok?'good':'nope'}" id="fb"><b class="t">${ex.ok?ex.praise:ex.close?'Ganz knapp!':ex.nope}</b>
-    ${up?`<div class="lvup">${ex.to===6?'LEGEND! Wort gemeistert':'LEVEL UP! '+ST[ex.from]+' → '+ST[ex.to]}</div>`:''}
-    ${ex.review&&ex.ok?`<div class="mut tiny">Sitzt noch! Nächste Wiederholung in ${INTV[Math.min((e.rep||1)-1,3)]} Tagen.</div>`:''}
+    ${ex.ok&&up?`<div class="lvup">${ex.to===6?'LEGEND! Wort gemeistert':'LEVEL UP! '+ST[ex.from]+' → '+ST[ex.to]}</div>`:''}
+    ${ex.review&&ex.ok?`<div class="mut tiny">Sitzt noch! Nächste Wiederholung in ${INTV[Math.min((e.rep||1),3)]} Tagen.</div>`:''}
     <div>Richtig ist: <strong class="word" style="font-size:22px">${esc(ex.answer)}</strong></div>${!ex.ok&&ex.given?`<div class="mut">Deine Antwort: ${esc(ex.given)}</div>`:''}
-    ${next}
+    ${!ex.ok?'<div class="mut tiny">Das Wort kommt in dieser Stufe nochmal dran.</div>':''}
     <div class="row" style="justify-content:center">${spk}<a class="link" href="${esc(lookUrl(ex.w.b,l.lang))}" target="_blank" rel="noopener">Im Wörterbuch nachschlagen</a></div></div>
     <button class="mbtn" data-act="next" id="nextb">Weiter</button>`;
   }
-  return `<div class="wrap lhead">${homeBtn()}<div class="prog"><i style="width:${v.i/n*100}%"></i></div><span class="cnt">${v.i+1}/${n}</span>${muteBtn()}</div>
-  <div class="stage">${sbadge(ex.review&&!v.fixed?6:ex.lv)}${body}</div>`;
+  return `<div class="wrap lhead">${homeBtn()}<div class="prog"><i style="width:${s.done/s.total*100}%"></i></div><span class="cnt">${Math.min(s.done+1,s.total)}/${s.total}</span>${muteBtn()}</div>
+  <div class="stage"><div class="row" style="justify-content:space-between">${sbadge(ex.lv)}<span class="mut tiny">${s.queue.length>s.total-s.done?'+'+(s.queue.length-(s.total-s.done))+' Wiederholung':''}</span></div>${body}</div>`;
 }
-function finishLoot(){
-  const v=view;if(v.lootSaved)return;v.lootSaved=true;const l=list(v.lid);
-  if(v.bad===0&&v.loot.s>=5)v.loot.d++;   // perfekte Runde mit mind. 5 echten Antworten
-  if(l&&!v.allLegend&&l.words.length&&l.words.every(w=>lvOf(v.pid,w.id)>=6)){v.loot.d++;v.unitDone=true}
-  const p=S.prog[v.pid]||(S.prog[v.pid]={}),t=lootOf(v.pid);
-  ['s','g','e','d'].forEach(k=>t[k]=(t[k]||0)+v.loot[k]);t.t=Date.now();p._loot=t;saveProg(v.pid);
-  setTimeout(()=>{[0,1,2].forEach(i=>tone(1800+i*250,2400+i*250,.08,'triangle',.08,i*.09));if(v.loot.d)SFX.legend()},250);
+function vStage(){
+  const s=view.s,ls_=s.lastStage||{stage:s.stage,loot:{}},nx=s.next;
+  return `<div class="wrap lhead">${homeBtn()}<span></span>${muteBtn()}</div><div class="stage done">
+   <div class="stars">${I.star(true)}</div>
+   <h1 class="cz" style="font-size:30px;margin:0">Stufe ${ls_.stage} geschafft!</h1>
+   <p class="mut" style="margin:0">Alle ${s.total} Wörter sitzen auf Stufe ${ls_.stage} · ${ST[ls_.stage]}.</p>
+   ${(ls_.loot.s||ls_.loot.g||ls_.loot.e)?`<div class="mcard res" style="text-align:center"><b class="cz" style="font-size:17px">Kleine Beute</b>${lootRow(ls_.loot,true)}</div>`:'<p class="mut tiny">Stufe 1 ist zum Kennenlernen – ab Stufe 2 gibt es Münzen und Edelsteine!</p>'}
+   ${nx<=5?`<button class="mbtn" data-act="stagego">Weiter mit Stufe ${nx} · ${ST[nx]}</button><button class="mbtn soft" data-act="stageskip">Stufe ${nx} überspringen</button>`
+     :`<button class="mbtn" data-act="finish">Lerneinheit abschließen</button>`}
+   ${nx>ls_.stage+1?`<p class="mut tiny">${nx-ls_.stage-1} Stufe(n) übersprungen</p>`:''}</div>`;
 }
 function vDone(){
-  finishLoot();
-  const v=view,t=v.ok+v.bad,r=t?v.ok/t:0,st=r>=.9?3:r>=.6?2:1,l=list(v.lid),now=l?pct(v.pid,l):0,gain=now-v.startPct;
-  const c=l?dist(v.pid,l):[0,0,0,0,0,0,0],n=l?l.words.length:1;
+  const s=view.s,t=s.ok+s.bad,r=t?s.ok/t:0,st=r>=.9?3:r>=.6?2:1,l=list(s.lid),now=l?pct(s.pid,l):0,gain=now-s.startPct;
+  const c=l?dist(s.pid,l):[0,0,0,0,0,0,0],n=l?l.words.length:1;
   return `<div class="wrap lhead">${homeBtn()}<span></span>${muteBtn()}</div><div class="stage done"><div class="stars">${[1,2,3].map(i=>I.star(i<=st)).join('')}</div>
-  <h1 class="cz" style="font-size:34px;margin:0">${st===3?'Meisterhaft!':st===2?'Gut gezaubert!':'Weiter so – Übung macht den Meister!'}</h1>
-  <div class="mcard res"><div class="ct"><b>Diese Runde</b><b style="color:${r>=.6?'var(--ok)':'var(--bad)'}">${Math.round(r*100)} % richtig</b></div>
-   <div class="xp"><i style="width:${r*100}%;background:var(--ok)"></i><i style="width:${(1-r)*100}%;background:var(--bad)"></i></div><p class="mut tiny">${v.ok} richtig · ${v.bad} noch nicht</p></div>
-  <div class="mcard res" style="text-align:center"><b class="cz" style="font-size:18px">Deine Beute</b>${lootRow(v.loot,true)}${v.loot.d?`<p class="tiny" style="color:var(--gold);font-weight:700">${v.unitDone?'Ganze Unit gemeistert – ein Diamant!':'Perfekte Runde – ein Diamant!'}</p>`:''}</div>
+  <h1 class="cz" style="font-size:32px;margin:0">${st===3?'Meisterhaft!':st===2?'Gut gezaubert!':'Weiter so – Übung macht den Meister!'}</h1>
+  <p class="mut" style="margin:0">Lerneinheit mit ${s.total} Wörtern abgeschlossen.</p>
+  <div class="mcard res"><div class="ct"><b>Diese Lerneinheit</b><b style="color:${r>=.6?'var(--ok)':'var(--bad)'}">${Math.round(r*100)} % richtig</b></div>
+   <div class="xp"><i style="width:${r*100}%;background:var(--ok)"></i><i style="width:${(1-r)*100}%;background:var(--bad)"></i></div><p class="mut tiny">${s.ok} richtig · ${s.bad} noch nicht</p></div>
+  <div class="mcard res" style="text-align:center"><b class="cz" style="font-size:18px">Deine Beute</b>${lootRow(s.loot,true)}${s.loot.d?`<p class="tiny" style="color:var(--gold);font-weight:700">${s.unitDone?'Ganze Unit gemeistert – ein Diamant!':'Ohne Fehler – ein Diamant!'}</p>`:''}</div>
   <div class="mcard res"><div class="ct"><b>${esc(l?l.name:'')}</b><b>${now} % <span style="color:var(--gold)">${gain>0?'(+'+gain+' %)':''}</span></b></div>
-   ${xpbar(c,n||1)}<p class="mut tiny">${v.ups?v.ups+'× Level Up':'Noch kein Level Up – nächstes Mal!'}${v.legends?' · '+v.legends+' neue Legend':''}</p></div>
-  <button class="mbtn" data-act="again">Noch eine Runde</button><button class="mbtn soft" data-act="kid" data-id="${esc(v.pid)}">Fertig</button></div>`;
+   ${xpbar(c,n||1)}<p class="mut tiny">${s.ups?s.ups+'× Level Up':'Noch kein Level Up – nächstes Mal!'}${s.legends?' · '+s.legends+' neue Legend':''}</p></div>
+  <button class="mbtn" data-act="plan" data-pid="${esc(s.pid)}" data-id="${esc(s.lid)}">Neue Lerneinheit</button><button class="mbtn soft" data-act="kid" data-id="${esc(s.pid)}">Fertig</button></div>`;
 }
 
 /* ========== Ansichten: Eltern (schlicht) ========== */
@@ -427,6 +457,7 @@ function pKids(){
   return `<form class="inrow" data-form="addkid"><input type="text" id="kidname" placeholder="Name des Kindes" aria-label="Name des Kindes"><button class="btn" type="submit">Hinzufügen</button></form>
   ${S.profiles.map(p=>`<div class="box"><div class="inrow"><span class="av" style="--c:${col(p.color)};width:44px;height:44px;font-size:20px;flex:none;box-shadow:none">${esc((p.name||'?').charAt(0).toUpperCase())}</span><input type="text" value="${esc(p.name)}" data-ch="kname" data-id="${esc(p.id)}" aria-label="Name"></div>
   <div class="row">${COLORS.map(c=>`<button class="swatch ${col(p.color)===c?'on':''}" style="background:${c}" data-act="kcolor" data-id="${esc(p.id)}" data-c="${c}" aria-label="Farbe"></button>`).join('')}</div>
+  <label class="chk" style="justify-self:start"><input type="checkbox" data-ch="kspeak" data-id="${esc(p.id)}" ${p.speak?'checked':''}>Sprechen statt Tippen erlaubt (Stufe 5)</label>
   <div><button class="ghost sm warn" data-act="kdel" data-id="${esc(p.id)}">${view.confirm===p.id?'Wirklich löschen? Nochmal tippen':'Profil löschen'}</button></div></div>`).join('')||'<p class="empty">Noch keine Kinder angelegt.</p>'}`;
 }
 function pLists(){
@@ -436,10 +467,10 @@ function pLists(){
 }
 function pProg(){
   if(!S.profiles.length)return'<p class="empty">Noch keine Kinder angelegt.</p>';
-  return S.profiles.map(p=>{const lsx=listsFor(p.id),last=Math.max(0,...Object.values(S.prog[p.id]||{}).map(e=>e.t||0));
+  return S.profiles.map(p=>{const lsx=listsFor(p.id),last=Math.max(0,...Object.entries(S.prog[p.id]||{}).filter(([k,e])=>k[0]!=='_'&&e&&!e.r).map(([k,e])=>e.t||0));
     const hard=lsx.flatMap(l=>l.words.map(w=>({w,e:pe(p.id,w.id)}))).filter(x=>x.e&&x.e.bad>0).sort((a,b)=>(b.e.bad-b.e.ok)-(a.e.bad-a.e.ok)).slice(0,6);
     return `<div class="box"><div class="ct"><h3 style="color:${col(p.color)}">${esc(p.name)}</h3><span class="mut">zuletzt geübt: ${fmtDate(last)}</span></div>${lootRow(lootOf(p.id))}
-    ${lsx.map(l=>{const n=l.words.length,c=dist(p.id,l),due=dueCount(p.id,l);return`<div class="prow"><div class="top"><b>${esc(l.name)}</b><span class="mut">${pct(p.id,l)} % · ${c[6]}/${n} Legend${due?' · '+due+' fällig':''}</span></div>${n?pbar(c,n):''}</div>`}).join('')||'<p class="mut">Keine Listen zugeordnet.</p>'}
+    ${lsx.map(l=>{const n=l.words.length,c=dist(p.id,l),due=dueCount(p.id,l);return`<div class="prow"><div class="top"><b>${esc(l.name)}</b><span class="mut">${pct(p.id,l)} % · ${c[6]}/${n} Legend${due?' · '+due+' fällig':''}</span></div>${n?pbar(c,n):''}<div><button class="ghost sm warn" data-act="ureset" data-pid="${esc(p.id)}" data-id="${esc(l.id)}">${view.confirm==='r:'+p.id+':'+l.id?`Wirklich? Alle ${n} Wörter von ${esc(p.name)} zurück auf Stufe 1 – nochmal tippen`:'Lernstand zurücksetzen'}</button></div></div>`}).join('')||'<p class="mut">Keine Listen zugeordnet.</p>'}
     ${hard.length?`<div class="mut" style="font-size:14px"><b>Schwierige Wörter:</b> ${hard.map(x=>esc(x.w.b)+' ('+esc(x.w.a)+')').join(' · ')}</div>`:''}</div>`}).join('')+stKey();
 }
 function prevHTML(){
@@ -477,68 +508,98 @@ function render(){
   if(!dev)view.name='setup';
   const v=view.name,plain=(v==='parent'||v==='edit'||v==='settings')&&(v==='settings'||isParent());
   document.body.classList.toggle('plain',plain);document.body.classList.toggle('magic',!plain);
-  app.innerHTML=v==='setup'?vSetup():v==='kid'?vKid():v==='learn'?vLearn():v==='parent'&&isParent()?vParent():v==='edit'&&isParent()?vEdit():v==='settings'?vSettings():vHome();
+  app.innerHTML=v==='setup'?vSetup():v==='kid'?vKid():v==='plan'?vPlan():v==='learn'?vLearn():v==='parent'&&isParent()?vParent():v==='edit'&&isParent()?vEdit():v==='settings'?vSettings():vHome();
   if(v==='learn'){const a=$('#ans');if(a)setTimeout(()=>a.focus({preventScroll:true}),30);else{const n=$('#nextb');if(n&&view.ex&&view.ex.done)setTimeout(()=>n.focus({preventScroll:true}),30)}}
 }
 const go=nv=>{view=nv;render();scrollTo(0,0)};
 
-/* ---------- Lernen: gewichtete Auswahl ---------- */
+/* ---------- Lernen: Lerneinheiten ---------- */
 function weight(pid,w){
-  const e=pe(pid,w.id)||{},l=e.l||1,days=e.t?(Date.now()-e.t)/DAY:14;
+  const e=pe(pid,w.id)||{},l=e.l||1,days=e.t&&!e.r?(Date.now()-e.t)/DAY:14;
   if(l>=6)return isDue(e)?3+Math.min((Date.now()-(e.due||0))/DAY,7)/3:0;
   return Math.pow(7-l,1.5)*(1+2*(e.bad||0)/((e.ok||0)+1))*(1+Math.min(days,14)/7);
 }
 function pickWeighted(items,ws,n){const out=[];items=items.slice();ws=ws.slice();while(out.length<n&&items.length){const s=ws.reduce((a,b)=>a+b,0);if(s<=0)break;let r=Math.random()*s,i=0;while(i<ws.length-1&&r>ws[i]){r-=ws[i];i++}out.push(items[i]);items.splice(i,1);ws.splice(i,1)}return out}
-function startSession(pid,lid){
+function startUnit(pid,lid,n,start){
   const l=list(lid);if(!l)return;const words=l.words.filter(w=>w.a&&w.b);if(!words.length)return toast('Diese Liste ist noch leer');
-  let q=pickWeighted(words,words.map(w=>weight(pid,w)),10);
-  if(!q.length)q=pickWeighted(words,words.map(w=>{const e=pe(pid,w.id)||{};return 1+(e.bad||0)}),10); // alles gemeistert, nichts fällig: freiwillig
-  const lv=getLvl(pid);
-  go({name:'learn',pid,lid,dir:getDir(pid,l.lang||'en'),fixed:lv==='auto'?0:+lv,q:shuffle(q),i:0,ok:0,bad:0,ups:0,legends:0,retry:new Set(),startPct:pct(pid,l),allLegend:words.every(w=>lvOf(pid,w.id)>=6),loot:{s:0,g:0,e:0,d:0},ex:null});
+  let q=pickWeighted(words,words.map(w=>weight(pid,w)),n);
+  if(q.length<n){const rest=words.filter(w=>!q.includes(w));q=q.concat(pickWeighted(rest,rest.map(w=>1+((pe(pid,w.id)||{}).bad||0)),n-q.length))}
+  const s={pid,lid,dir:getDir(pid,l.lang||'en'),ids:q.map(w=>w.id),stage:start,queue:shuffle(q.map(w=>w.id)),done:0,total:q.length,ok:0,bad:0,wrongAny:0,
+    loot:{s:0,g:0,e:0,d:0},stageLoot:{s:0,g:0,e:0,d:0},ups:0,legends:0,startPct:pct(pid,l),allLegend:words.every(w=>lvOf(pid,w.id)>=6),created:Date.now(),phase:'q'};
+  saveSess(s);go({name:'learn',s,pid,lid,ex:null});
+}
+function addLoot(pid,o){const p=S.prog[pid]||(S.prog[pid]={}),t=lootOf(pid);['s','g','e','d'].forEach(k=>t[k]=(t[k]||0)+(o[k]||0));t.t=Date.now();p._loot=t;saveProg(pid)}
+function coinSound(big){[0,1,2].forEach(i=>tone(1800+i*250,2400+i*250,.08,'triangle',.08,i*.09));if(big)setTimeout(()=>SFX.legend(),300)}
+function completeStage(){
+  const s=view.s;addLoot(s.pid,s.stageLoot);s.lastStage={stage:s.stage,loot:{...s.stageLoot}};s.stageLoot={s:0,g:0,e:0,d:0};
+  if(s.stage>=5)return finishUnit();
+  s.phase='stage';s.next=s.stage+1;saveSess(s);setTimeout(()=>coinSound(false),200);
+}
+function finishUnit(){
+  const s=view.s,l=list(s.lid),extra={d:0};
+  if(s.wrongAny===0&&s.loot.s>=5){extra.d++;s.perfect=true}
+  if(l&&!s.allLegend&&l.words.length&&l.words.every(w=>lvOf(s.pid,w.id)>=6)){extra.d++;s.unitDone=true}
+  s.loot.d+=extra.d;if(extra.d)addLoot(s.pid,extra);
+  s.phase='done';ls.set(sessKey(s.pid,s.lid),null);setTimeout(()=>coinSound(extra.d>0),250);
 }
 function grade(ok,given){
-  const v=view,ex=v.ex;if(ex.done)return;ex.done=true;ex.ok=ok;ex.given=given||'';if(!ok&&given)ex.close=isClose(given,ex.answer);
+  const v=view,s=v.s,ex=v.ex;if(ex.done)return;ex.done=true;ex.ok=ok;ex.given=given||'';if(!ok&&given)ex.close=isClose(given,ex.answer);
   ex.praise=PRAISE[Math.floor(Math.random()*PRAISE.length)];ex.nope=NOPE[Math.floor(Math.random()*NOPE.length)];
-  const p=S.prog[v.pid]||(S.prog[v.pid]={}),e={l:1,ok:0,bad:0,...(p[ex.w.id]||{})},cur=Math.max(1,e.l||1),L=ex.lv,now=Date.now();
-  ex.from=cur;
+  const p=S.prog[s.pid]||(S.prog[s.pid]={}),e={l:1,ok:0,bad:0,...(p[ex.w.id]||{})},cur=Math.max(1,e.l||1),L=ex.lv,now=Date.now(),wasDue=isDue(e);
+  delete e.r;ex.from=cur;
   if(ok){
-    if(cur>=6){e.rep=(e.rep||0)+1;e.due=now+INTV[Math.min(e.rep,3)]*DAY}
+    if(cur>=6){if(wasDue){e.rep=(e.rep||0)+1;e.due=now+INTV[Math.min(e.rep,3)]*DAY}}
     else{e.l=Math.min(6,Math.max(cur,L)+1);if(e.l===6){e.rep=0;e.due=now+INTV[0]*DAY}}
   }else{
     if(cur>=6){e.l=4;e.rep=0;delete e.due}
     else if(L<=cur)e.l=Math.max(1,cur-1);
   }
   ex.to=Math.min(e.l,6);
-  ok?e.ok++:e.bad++;e.t=now;p[ex.w.id]=e;ok?v.ok++:v.bad++;
-  if(ok&&L===1&&ex.to>ex.from)v.ups++;
-  if(ok&&L>1){v.loot.s++;if(ex.to>ex.from){v.ups++;v.loot.g++;if(ex.to===6){v.legends++;v.loot.e++}}else if(ex.review)v.loot.e++}
-  if(!ok&&!v.retry.has(ex.w.id)){v.retry.add(ex.w.id);v.q.push(ex.w)}
-  saveProg(v.pid);
-  if(L===1){return}
+  ok?e.ok++:e.bad++;e.t=now;p[ex.w.id]=e;ok?s.ok++:(s.bad++,s.wrongAny++);
+  const add=(k)=>{s.loot[k]++;s.stageLoot[k]++};
+  if(ok&&ex.to>ex.from){s.ups++;if(ex.to===6)s.legends++}
+  if(ok&&L>1){add('s');if(ex.to>ex.from){add('g');if(ex.to===6)add('e')}else if(ex.review&&wasDue)add('e')}
+  saveProg(s.pid);saveSess(s);
+  if(L===1)return;
   render();
   if(ok){(ex.to===6?SFX.legend:ex.to>ex.from?SFX.levelup:SFX.pling)();sparks($('#fb')||$('#pr'),ex.to>ex.from?30:18)}
   else{SFX.plopp();const f=$('#fb');if(f)f.classList.add('shake')}
 }
-const next=()=>{view.i++;view.ex=null;render();scrollTo(0,0)};
+const next=()=>{const s=view.s,ex=view.ex;if(ex&&ex.done){if(ex.ok){s.queue.shift();s.done++}else s.queue.push(s.queue.shift())}
+  view.ex=null;if(!s.queue.length)completeStage();saveSess(s);render();scrollTo(0,0)};
 const backToKid=pid=>go(dev&&dev.kid===pid?{name:'home'}:{name:'kid',pid});
+let rec=null;
 
 /* ---------- Aktionen ---------- */
 const A={
-  home:()=>{if(view.name==='learn')flushProg(view.pid);go({name:'home'})},
+  home:()=>{if(view.name==='learn'){if(rec)try{rec.abort()}catch(e){}saveSess(view.s);flushProg(view.s&&view.s.pid)}go({name:'home'})},
   kid:b=>backToKid(b.dataset.id),
   mute:()=>{muted=!muted;ls.set('muted',muted);if(!muted){ac();SFX.pling()}if(view.name==='learn'){const m=app.querySelector('[data-act=mute]');if(m)m.innerHTML=muted?I.mute:I.spk}else render()},
   dir:b=>{setDir(b.dataset.pid,b.dataset.lang,b.dataset.v);render()},
-  lvl:b=>{ls.set('lvl-'+b.dataset.pid,b.dataset.v==='auto'?'auto':+b.dataset.v);render()},
-  learn:b=>startSession(b.dataset.pid,b.dataset.id),
-  again:()=>startSession(view.pid,view.lid),
-  say:()=>{const l=list(view.lid);speak(view.ex&&view.ex.w.b,l&&l.lang)},
+  plan:b=>go({name:'plan',pid:b.dataset.pid,lid:b.dataset.id}),
+  pn:b=>{view.n=+b.dataset.v;render()},
+  ps:b=>{view.start=+b.dataset.v;render()},
+  go:()=>startUnit(view.pid,view.lid,view.n,view.start),
+  resume:b=>{const s=getSess(b.dataset.pid,b.dataset.id);if(!s)return render();if(s.phase==='q'&&!s.queue.length){s.queue=shuffle(s.ids);s.done=0}go({name:'learn',s,pid:s.pid,lid:s.lid,ex:null})},
+  stagego:()=>{const s=view.s;s.stage=s.next;s.queue=shuffle(s.ids);s.done=0;s.phase='q';saveSess(s);view.ex=null;render();scrollTo(0,0)},
+  stageskip:()=>{const s=view.s;s.next++;saveSess(s);render()},
+  finish:()=>{finishUnit();render();scrollTo(0,0)},
+  mic:b=>{if(rec){try{rec.stop()}catch(e){}return}const ex=view.ex,l=list(view.s.lid);if(!ex||ex.done)return;
+    const lang=ex.d==='de'?(LANGS[l.lang]||LANGS.en).tts:'de-AT';
+    try{rec=new SR()}catch(e){toast('Spracherkennung ist auf diesem Gerät nicht verfügbar');return}
+    rec.lang=lang;rec.interimResults=false;rec.maxAlternatives=5;rec.continuous=false;
+    b.classList.add('rec');const sp=b.querySelector('span');if(sp)sp.textContent='Ich höre zu …';
+    rec.onresult=e=>{const al=[...e.results[0]].map(x=>x.transcript.trim()).filter(Boolean);const hit=al.find(a=>isRight(a,ex.answer));const a=$('#ans');if(a)a.value=hit||al[0]||'';if(al.length)grade(!!hit,hit||al[0])};
+    rec.onerror=e=>{toast(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon bzw. Spracherkennung nicht erlaubt':'Nicht verstanden – nochmal versuchen')};
+    rec.onend=()=>{rec=null;const m=$('#micb');if(m){m.classList.remove('rec');const t=m.querySelector('span');if(t)t.textContent='Sprechen'}};
+    try{rec.start()}catch(e){rec=null;toast('Spracherkennung konnte nicht starten')}},
+  say:()=>{const l=list(view.s?view.s.lid:view.lid);speak(view.ex&&view.ex.w.b,l&&l.lang)},
   seen:()=>{grade(true);SFX.pling();next()},
   next,
   opt:b=>{const ex=view.ex;ex.pick=+b.dataset.i;grade(ex.opts[ex.pick]===ex.answer,ex.opts[ex.pick])},
   tile:b=>{const ex=view.ex;ex.built.push(+b.dataset.i);if(ex.built.length===ex.tiles.length){const s=ex.built.map(i=>ex.tiles[i].c).join('');grade(norm(s)===norm(ex.main),s)}else render()},
   untile:b=>{view.ex.built.splice(+b.dataset.k,1);render()},
   giveup:()=>grade(false,''),
-  nextlv:b=>{const v=view,p=S.prog[v.pid],e=p&&p[v.ex.w.id];if(!e)return;e.l=+b.dataset.v;e.t=Date.now();v.ex.to=Math.max(v.ex.to,e.l);saveProg(v.pid);render()},
   step:b=>go({...view,step:b.dataset.v}),
   setparent:()=>go({...view,step:'parent'}),
   setkid:b=>{dev={fam:view.fam,kid:b.dataset.id};ls.set('device',dev);go({name:'home'});toast('Fertig eingerichtet!');sync()},
@@ -546,6 +607,10 @@ const A={
   syncnow:()=>{sync().then(()=>toast(online?'Abgeglichen':'Gerade keine Verbindung'))},
   parent:()=>go({name:'parent',tab:'lists'}),
   tab:b=>go({name:'parent',tab:b.dataset.v}),
+  ureset:b=>{const k='r:'+b.dataset.pid+':'+b.dataset.id;if(view.confirm!==k){view.confirm=k;return render()}
+    const pid=b.dataset.pid,l=list(b.dataset.id),p=S.prog[pid]||(S.prog[pid]={}),now=Date.now();if(!l)return;
+    l.words.forEach(w=>{p[w.id]={l:1,ok:0,bad:0,t:now,r:1}});p['_reset_'+l.id]={t:now};ls.set(sessKey(pid,l.id),null);
+    saveProg(pid);view.confirm=null;render();toast('Lernstand zurückgesetzt')},
   kcolor:b=>{const p=prof(b.dataset.id);if(p){p.color=b.dataset.c;saveProfile(p);render()}},
   kdel:b=>{const id=b.dataset.id;if(view.confirm!==id){view.confirm=id;return render()}S.profiles=S.profiles.filter(p=>p.id!==id);delete S.prog[id];delItem('profile',id);S.lists.forEach(l=>{if((l.forIds||[]).includes(id)){l.forIds=l.forIds.filter(x=>x!==id);saveList(l)}});view.confirm=null;render()},
   newlist:()=>{const l={id:uid(),name:'Unit '+(S.lists.length+1),lang:'en',forIds:[],words:[],ts:Date.now()};S.lists.push(l);saveList(l);go({name:'edit',lid:l.id})},
@@ -580,6 +645,7 @@ app.addEventListener('change',e=>{const t=e.target,k=t.dataset.ch;
   if(t.id==='pmode'){view.pmode=t.value;updPrev();return}
   if(t.id==='porder'){view.porder=t.value;updPrev();return}
   if(!k)return;
+  if(k==='kspeak'){const p=prof(t.dataset.id);if(p){p.speak=t.checked;saveProfile(p)}return}
   if(k==='kname'){const p=prof(t.dataset.id);if(p){p.name=t.value.trim()||p.name;saveProfile(p)}return}
   const l=list(view.lid);if(!l)return;
   if(k==='lname'){l.name=t.value.trim()||l.name;saveList(l)}
